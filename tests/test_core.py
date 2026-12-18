@@ -432,6 +432,39 @@ class TestApplyMeasurementBasisRotations:
     @pytest.mark.parametrize(
         "helper", [apply_measurement_basis_rotations, append_measurement_basis]
     )
+    @pytest.mark.parametrize(
+        "basis, targets",
+        [("XY", [0, 2]), ("XZ", [0, 2]), ("XI", [0, -1]), ("XY", [0, 0]),
+         ("XY", [0, 1.0]), ("XY", [0, True])],
+    )
+    def test_invalid_targets_preserve_circuit(self, helper, basis, targets):
+        from fieldqkit.circuit import QuantumCircuit
+
+        qc = QuantumCircuit(2).x(1)
+        original = qc.deepcopy()
+        with pytest.raises(ValueError):
+            helper(qc, basis, target_qubits=targets)
+        assert qc.gates == original.gates
+        assert qc.qubits == original.qubits
+
+    def test_sparse_numpy_measurement_targets(self):
+        from fieldqkit.circuit import QuantumCircuit
+
+        qc = QuantumCircuit(10, 2)
+        append_measurement_basis(qc, "YX", target_qubits=np.array([9, 3]))
+        assert qc.gates[:3] == [("sdg", 9), ("h", 9), ("h", 3)]
+        assert qc.gates[-1] == ("measure", [9, 3], [0, 1])
+
+    def test_rotation_target_on_circuit_without_width(self):
+        from types import SimpleNamespace
+
+        rotated = []
+        apply_measurement_basis_rotations(SimpleNamespace(h=rotated.append), "X", [7])
+        assert rotated == [7]
+
+    @pytest.mark.parametrize(
+        "helper", [apply_measurement_basis_rotations, append_measurement_basis]
+    )
     def test_valid_basis_preserves_gate_order_and_mapping(self, helper):
         from fieldqkit.circuit import QuantumCircuit
 
