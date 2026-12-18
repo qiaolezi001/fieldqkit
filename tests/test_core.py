@@ -589,6 +589,25 @@ class TestGetSamples:
         ):
             get_samples(result, 2)
 
+    @pytest.mark.parametrize("convert", [get_samples, get_probabilities])
+    @pytest.mark.parametrize(
+        "result, message",
+        [
+            pytest.param({"2": 1}, "binary", id="non-binary-digit"),
+            pytest.param({"9": 0}, "binary", id="invalid-zero-count-key"),
+            pytest.param({"0": -1, "1": 1}, "non-negative", id="negative-count"),
+            pytest.param({"1": np.int64(-1)}, "non-negative", id="negative-numpy-count"),
+        ],
+    )
+    def test_invalid_counts_raise(self, convert, result, message):
+        with pytest.raises(ValueError, match=message):
+            convert(result, 1)
+
+    def test_numpy_integer_counts(self):
+        counts = {"0": np.int64(1), "1": np.uint64(3)}
+        np.testing.assert_array_equal(get_samples(counts, 1), [[0], [1], [1], [1]])
+        np.testing.assert_array_equal(get_probabilities(counts, 1), [0.25, 0.75])
+
     @pytest.mark.parametrize("result", [{}, {"01": 0}], ids=["empty", "zero-count"])
     def test_no_samples_preserves_shape(self, result):
         samples = get_samples(result, 2)

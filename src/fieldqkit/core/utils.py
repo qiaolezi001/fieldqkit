@@ -18,7 +18,8 @@ def get_probabilities(result: Dict[str, int], num_qubits: int) -> np.ndarray:
 		Probability vector of length ``2**num_qubits``.
 
 	Raises:
-		ValueError: If any bitstring length differs from ``num_qubits``.
+		ValueError: If a key is not a binary string of length ``num_qubits``
+			or a count is negative.
 	"""
 	samples = get_samples(result, num_qubits)
 	return get_probabilities_from_samples(samples, num_qubits)
@@ -35,8 +36,8 @@ def get_samples(result: Dict[str, int], num_qubits: int) -> np.ndarray:
 		2-D array of shape ``(total_shots, num_qubits)`` with 0/1 entries.
 
 	Raises:
-		ValueError: If any bitstring length differs from ``num_qubits``,
-			including entries with zero counts.
+		ValueError: If a key is not a binary string of length ``num_qubits``
+			(even for zero counts) or a count is negative.
 	"""
 	samples = []
 	for key, count in result.items():
@@ -44,6 +45,10 @@ def get_samples(result: Dict[str, int], num_qubits: int) -> np.ndarray:
 			raise ValueError(
 				f"bitstring length {len(key)} does not match num_qubits={num_qubits}"
 			)
+		if any(bit not in ("0", "1") for bit in key):
+			raise ValueError(f"expected a binary string, got {key!r}")
+		if count < 0:
+			raise ValueError(f"count for {key!r} must be non-negative, got {count}")
 		bits = [int(b) for b in key]
 		# Expand to per-shot rows for downstream estimators.
 		samples.extend([bits] * count)

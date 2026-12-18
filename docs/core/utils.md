@@ -25,6 +25,7 @@
 - 输出形状：`(nshots, num_qubits)`。
 - 位序：直接按 bitstring 原序映射到样本列，和本项目概率计算位序保持一致。
 - 输入要求：每个位串的长度必须等于 `num_qubits`，包括计数为 `0` 的项；长度不匹配时抛出 `ValueError`，提示实际长度和预期长度。
+- 位串只能包含 `0` 和 `1`，即使计数为零也会检查。非二进制位串或负计数会引发 `ValueError`。
 - 空计数字典或仅包含合法零计数项时，返回形状为 `(0, num_qubits)` 的整数数组。
 
 ### `get_probabilities_from_samples(samples: np.ndarray, num_qubits: int) -> np.ndarray`
@@ -39,7 +40,7 @@
 
 - 作用：`counts -> samples -> probabilities` 的便捷封装。
 - 常用于从硬件/模拟器计数直接得到概率分布。
-- 与 `get_samples` 一样，位串长度不匹配时抛出 `ValueError`。
+- 与 `get_samples` 一样，位串长度不匹配、包含非二进制字符或计数为负时抛出 `ValueError`。
 
 ### `marginal_samples(samples: np.ndarray, support: Sequence[int]) -> np.ndarray`
 
