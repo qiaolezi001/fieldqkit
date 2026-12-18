@@ -18,6 +18,7 @@ from .optimizer_utils import (
     build_clifford_fit_map as _build_clifford_fit_map,
     run_variational_loop as _run_variational_loop,
     select_backend_and_run as _select_backend_and_run,
+    validate_parameter_shift,
 )
 
 logger = logging.getLogger(__name__)
@@ -229,6 +230,8 @@ def run_qaoa_with_backend(
     method = str(gradient_method).lower()
     if method not in {"parameter-shift", "autograd"}:
         raise ValueError("gradient_method must be 'parameter-shift' or 'autograd'")
+    if method == "parameter-shift":
+        shift = validate_parameter_shift(shift)
 
     param_names, symbolic_qc = build_qaoa_ansatz_symbolic(num_qubits, edges, p)
     num_params = len(param_names)

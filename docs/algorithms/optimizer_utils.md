@@ -87,7 +87,7 @@ parameter_shift_gradient(
 - 支持 `RX/RY/RZ/RXX/RYY/RZZ` 和 `U` 的三个角度槽；表达式 Jacobian 复用线路已有的安全表达式解析器计算，只依赖 NumPy，硬件路径无需安装 `[sim]`。
 - 每轮先绑定当前参数；移位后的线路仍依次经过可选 `circuit_transform`、`GateCompressor` 和 `evaluate_energy_with_backend`。模板本身不会被修改。
 - **后端求值次数**：没有 `circuit_transform` 时，每个对训练参数有非零导数的门角需要两次能量求值。一个门角同时依赖多个参数时，复用这对结果；无关参数和局部导数为零的角度不提交任务。有 `circuit_transform` 时，为保留其参数索引约定，按相关参数分别求值。因此共享参数线路的任务数通常高于原来的“每个参数两次”。
-- `shift` 必须有限且 `abs(sin(shift)) >= 1e-12`；零、`π`、NaN 或无穷等无效值会在后端求值前抛出 `ValueError`。缺少模板/参数名、绑定不完整或表达式导数无定义时也会报错。
+- `shift` 必须有限且 `abs(sin(shift)) >= 1e-12`；QAOA 和 VQE 的 `parameter-shift` 路径会在 Clifford 校准和首次能量评估前检查该值。零、`π`、NaN 或无穷等无效值会引发 `ValueError`。缺少模板/参数名、绑定不完整或表达式导数无定义时也会报错。
 
 门角参数移位规则参见 [Schuld et al., Evaluating analytic gradients on quantum hardware](https://arxiv.org/abs/1811.11184)。共享或复合参数的梯度还需要乘上角度表达式的 Jacobian，并累加所有门角的贡献。
 

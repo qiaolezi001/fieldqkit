@@ -335,3 +335,28 @@ def test_numeric_expression_fallback_precedes_undefined_symbolic_derivative():
     np.testing.assert_array_equal(actual, [0.0])
     assert client.evaluations == []
     assert template.__dict__ == before
+
+
+@pytest.mark.parametrize("algorithm", ["qaoa", "vqe"])
+@pytest.mark.parametrize("shift", [0.0, np.pi, np.nan, np.inf])
+@pytest.mark.parametrize("calibrate", [False, True])
+def test_invalid_shift_skips_baseline_and_calibration(monkeypatch, algorithm, shift, calibrate):
+    client = _ExactClient()
+    monkeypatch.setattr(
+        f"fieldqkit.algorithms.{algorithm}._build_clifford_fit_map",
+        lambda *args, **kwargs: pytest.fail("invalid shift reached calibration"),
+    )
+    options = dict(
+        name="invalid_shift", num_qubits=2, backend=Backend("Simulator"),
+        chip_name="Simulator", hamiltonian=[(0.5, "ZZ")], max_iters=1,
+        shift=shift, clifford_fitting=calibrate, transpile=False,
+    )
+    with pytest.raises(ValueError, match="shift"):
+        if algorithm == "qaoa":
+            run_qaoa_with_backend(client, edges=[(0, 1)], **options)
+        else:
+            run_vqe_with_backend(
+                client, layers=1, shots=32, learning_rate=0.1, beta1=0.9,
+                beta2=0.98, eps=1e-8, zne=False, readout_mitigation=False, **options,
+            )
+    assert client.evaluations == []

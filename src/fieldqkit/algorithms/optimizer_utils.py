@@ -592,6 +592,14 @@ def build_clifford_fit_map(
 # Gradient computation
 # ---------------------------------------------------------------------------
 
+def validate_parameter_shift(shift: float) -> float:
+    """Reject unusable shifts before spending shots on calibration or energy."""
+    shift = float(shift)
+    if not np.isfinite(shift) or abs(np.sin(shift)) < 1e-12:
+        raise ValueError("shift must be finite with a nonzero sine")
+    return shift
+
+
 def parameter_shift_gradient(
     client,
     params: np.ndarray,
@@ -653,9 +661,7 @@ def parameter_shift_gradient(
     if param_template is None or param_names is None:
         raise ValueError("parameter_shift_gradient requires param_template and param_names")
 
-    shift = float(shift)
-    if not np.isfinite(shift) or abs(np.sin(shift)) < 1e-12:
-        raise ValueError("shift must be finite with a nonzero sine")
+    shift = validate_parameter_shift(shift)
     denominator = 2.0 * np.sin(shift)
     terms = parameter_shift_terms(param_template, param_names, params)
     bound_template = instantiate_transpiled_template(param_template, param_names, params)
@@ -843,6 +849,8 @@ def run_variational_loop(
         ``params_history``, ``grad_history``, ``last_expectations``.
     """
     method = gradient_method
+    if method == "parameter-shift":
+        shift = validate_parameter_shift(shift)
     if gradient_param_template is None:
         gradient_param_template = transpiled_template
 
