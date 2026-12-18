@@ -116,7 +116,7 @@ def pauli_basis_pattern(pauli: str, num_qubits: int) -> List[str]:
 def apply_measurement_basis_rotations(qc, basis_pattern: Sequence[str], target_qubits: Optional[Sequence[int]] = None) -> None:
 	"""Apply only basis rotations for a full I/X/Y/Z pattern.
 
-	All basis labels are validated before any gates are added to ``qc``.
+	All basis labels and target qubits are validated before adding gates to ``qc``.
 
 	Args:
 		qc: Quantum circuit.
@@ -125,7 +125,8 @@ def apply_measurement_basis_rotations(qc, basis_pattern: Sequence[str], target_q
 
 	Raises:
 		ValueError: If ``target_qubits`` and ``basis_pattern`` have different lengths,
-			or if a basis label is not one of ``I``/``X``/``Y``/``Z``.
+			a basis label is not one of ``I``/``X``/``Y``/``Z``, or targets are not distinct
+			valid qubit indices.
 	"""
 	if target_qubits is None:
 		target_qubits = qc.qubits if hasattr(qc, "qubits") else list(range(len(basis_pattern)))
@@ -141,6 +142,17 @@ def apply_measurement_basis_rotations(qc, basis_pattern: Sequence[str], target_q
 		if ops is None:
 			raise ValueError(f"unsupported basis op: {op}")
 		rotation_ops.append(ops)
+	# I and Z need no rotation, so gate methods cannot validate their targets.
+	width = getattr(qc, "nqubits", None)
+	seen = set()
+	for idx in target_qubits:
+		if isinstance(idx, bool) or not isinstance(idx, (int, np.integer)):
+			raise ValueError(f"target_qubits must contain integer indices, got {idx!r}")
+		if idx < 0 or (isinstance(width, (int, np.integer)) and idx >= width):
+			raise ValueError(f"target_qubits index out of range: {idx}")
+		if idx in seen:
+			raise ValueError(f"target_qubits contains duplicate index: {idx}")
+		seen.add(idx)
 	for idx, ops in zip(target_qubits, rotation_ops):
 		for gate_op in ops:
 			getattr(qc, gate_op)(idx)
@@ -149,7 +161,7 @@ def apply_measurement_basis_rotations(qc, basis_pattern: Sequence[str], target_q
 def append_measurement_basis(qc, basis_pattern: Sequence[str], target_qubits: Optional[Sequence[int]] = None) -> None:
 	"""Apply basis rotations for a full pattern and append measurements.
 
-	Unsupported basis labels are rejected before the circuit is modified.
+	Invalid labels and targets are rejected before the circuit is modified.
 
 	Args:
 		qc: Quantum circuit.
